@@ -1,0 +1,53 @@
+===========================================================
+GUIA DE RESOLUÇÃO: JAVA, MEMÓRIA E BUILD (FINAL)
+===========================================================
+
+Este guia contém todas as correções aplicadas para o projeto Buddy APK Transfer.
+
+-----------------------------------------------------------
+1. CONFIGURAÇÃO DO JAVA (JDK 17)
+-----------------------------------------------------------
+O Gradle e o Android SDK exigem o Java 17.
+O seu JDK está em: C:\Program Files\Microsoft\jdk-17.0.16.8-hotspot
+
+Eu já configurei o arquivo: android/gradle.properties
+Linha: org.gradle.java.home=C:\\Program Files\\Microsoft\\jdk-17.0.16.8-hotspot
+
+-----------------------------------------------------------
+2. CORREÇÃO DE MEMÓRIA (JAVA HEAP SPACE)
+-----------------------------------------------------------
+O build do React Native (Jetifier) exige muita RAM. 
+Aumentamos o limite para 4GB no gradle.properties:
+Linha: org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m
+
+-----------------------------------------------------------
+3. COMO GERAR O APK PARA O ROBÔ (RELEASE)
+-----------------------------------------------------------
+Abra o terminal do VS Code e siga estes passos:
+
+Passo 1: Entrar na pasta android
+cd android
+
+Passo 2: Limpar builds antigos
+./gradlew clean
+
+Passo 3: Gerar o arquivo final
+./gradlew assembleRelease
+
+O arquivo APK final será gerado em:
+android/app/build/outputs/apk/release/app-release.apk
+
+-----------------------------------------------------------
+4. SE O COMANDO GRADLE DER ERRO DE "JAVA" NO TERMINAL
+-----------------------------------------------------------
+Se o terminal disser que não encontrou o Java, rode este comando ANTES de buildar (dentro da mesma aba do terminal):
+
+$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-17.0.16.8-hotspot"
+
+-----------------------------------------------------------
+DICA DE OURO:
+-----------------------------------------------------------
+Sempre que instalar uma biblioteca nova ou mudar arquivos nativos, 
+recomenda-se rodar o comando:
+./gradlew --stop
+Isso "reseta" o motor do Java e evita erros de memória acumulada.

@@ -1,0 +1,55 @@
+===========================================================
+GUIA DE RESOLUÇÃO: ERRO DE VERSÃO DO JAVA (GRADLE/ANDROID)
+===========================================================
+
+O seu projeto exige o Java 17, mas o sistema estava usando uma versão mais antiga.
+Siga os passos abaixo para garantir que tudo funcione corretamente no VS Code.
+
+-----------------------------------------------------------
+1. O QUE JÁ FOI FEITO AUTOMATICAMENTE:
+-----------------------------------------------------------
+Eu já configurei o seu projeto para usar o JDK 17 que está nesta pasta:
+C:\Program Files\Microsoft\jdk-17.0.16.8-hotspot
+
+O arquivo alterado foi: android/gradle.properties
+Linha adicionada: org.gradle.java.home=C:\\Program Files\\Microsoft\\jdk-17.0.16.8-hotspot
+
+-----------------------------------------------------------
+2. COMO RODAR O PROJETO AGORA (NO TERMINAL):
+-----------------------------------------------------------
+Abra o terminal do VS Code e execute estes comandos:
+
+cd android
+./gradlew clean
+cd ..
+npx react-native run-android
+
+-----------------------------------------------------------
+3. SE O ERRO PERSISTIR (VARIÁVEL DE AMBIENTE):
+-----------------------------------------------------------
+Caso o terminal ainda reclame, você deve atualizar o JAVA_HOME do Windows:
+
+1. Abra o Menu Iniciar e digite "Variáveis de ambiente".
+2. Clique em "Editar as variáveis de ambiente do sistema".
+3. Clique no botão "Variáveis de Ambiente".
+4. Em "Variáveis do Sistema", procure por "JAVA_HOME".
+5. Clique em "Editar" e coloque este caminho:
+   C:\Program Files\Microsoft\jdk-17.0.16.8-hotspot
+6. Reinicie o VS Code.
+
+-----------------------------------------------------------
+4. CONFIGURAÇÃO NO VS CODE (OPCIONAL):
+-----------------------------------------------------------
+Para que as extensões do VS Code não fiquem mostrando erros vermelhos:
+
+1. Aperte Ctrl + Shift + P
+2. Digite "Open User Settings (JSON)"
+3. Adicione esta linha dentro das chaves {}:
+   "java.jdt.ls.java.home": "C:\\Program Files\\Microsoft\\jdk-17.0.16.8-hotspot"
+
+-----------------------------------------------------------
+DÚVIDAS?
+-----------------------------------------------------------
+Se o Gradle der erro de "Connection Refused" ou algo similar, 
+tente rodar o comando: ./gradlew --stop (dentro da pasta android) 
+e tente novamente.
