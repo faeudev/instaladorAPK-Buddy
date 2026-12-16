@@ -98,14 +98,19 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
+            // Usando a chave de debug para o release para evitar erros de instalação no robô
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
 }
+
+/**
+ * Forçar a geração de um APK universal que contenha todas as arquiteturas
+ */
+def enableSeparateBuildPerCPUArchitecture = false
+
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin

@@ -11,6 +11,8 @@ declare module 'react-native-intent-launcher' {
   }
 
   export default class IntentLauncher {
-    static startActivity(options: IntentLauncherOptions): void;
+    static startActivity(options: IntentLauncherOptions): Promise<unknown>;
+    static isAppInstalled(packageName: string): Promise<boolean>;
+    static startAppByPackageName(packageName: string): Promise<boolean>;
   }
 }
