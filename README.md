@@ -2,6 +2,8 @@
 
 Solução **React Native (Android / Kotlin)** + **PHP** para distribuição privada, download e instalação direta de arquivos `.apk` em robôs **Buddy** e dispositivos Android de campo — funcionando como uma loja interna organizada por eventos, sem depender da Google Play Store.
 
+> **Problema e resultado:** antes, atualizar aplicativos nos robôs exigia conexão física via cabo USB/ADB ou cópia manual de arquivos em cada aparelho. Com o **Buddy APK Transfer**, basta subir o `.apk` na pasta do evento pelo painel web para que qualquer robô baixe e instale a versão nova diretamente pela tela, em poucos toques.
+
 ---
 
 ## Arquitetura Geral
@@ -48,8 +50,7 @@ O projeto combina um aplicativo mobile em **React Native + módulo nativo Kotlin
 │           └── ApkFileProvider.kt                             # FileProvider dedicado para entrega segura de APKs
 ├── index.php                                                  # API JSON de listagem de eventos e APKs
 ├── painel.php                                                 # Painel web administrativo (upload e gestão de eventos/APKs)
-├── package.json                                               # Dependências e scripts npm
-└── __tests__/                                                 # Testes Jest
+└── package.json                                               # Dependências e scripts npm
 ```
 
 ---
@@ -58,7 +59,7 @@ O projeto combina um aplicativo mobile em **React Native + módulo nativo Kotlin
 
 - **Mobile:** React Native `0.85.3`, React `19.2.3`, TypeScript `5.8`, Node `>= 22.11`
 - **Nativo Android:** Kotlin, `androidx.core.content.FileProvider`, `PackageManager`
-- **Bibliotecas JS:** `@dr.pogodin/react-native-fs`, `react-native-svg`, `react-native-safe-area-context`, `react-native-intent-launcher`, `react-native-file-viewer`, `react-native-permissions`
+- **Bibliotecas JS:** `@dr.pogodin/react-native-fs`, `react-native-svg`, `react-native-safe-area-context`, `react-native-intent-launcher`, `react-native-file-viewer`
 - **Backend Web:** PHP 7.4+ / 8.x (AJAX + sessão)
 
 ---
@@ -83,10 +84,9 @@ cd android
 ./gradlew assembleRelease
 ```
 
-### 4. Lint e testes
+### 4. Lint
 ```bash
 npm run lint
-npm test
 ```
 
 ---
@@ -94,6 +94,6 @@ npm test
 ## Configuração do Servidor PHP
 
 1. Publique `index.php` e `painel.php` na pasta raiz de distribuição do seu servidor PHP (com permissão de escrita para criar subpastas de eventos e receber uploads).
-2. Configure a senha de acesso ao painel por meio da variável de ambiente `PAINEL_SENHA` (o fallback padrão em `painel.php` é `admin123` apenas para ambiente local).
+2. Defina a senha do painel na variável de ambiente `PAINEL_SENHA` (obrigatória; sem ela, o painel não abre).
 3. Ajuste a URL do endpoint de listagem em `App.tsx` (`buscarEventos`) caso hospede em outro domínio.
 4. No servidor PHP, ajuste `upload_max_filesize` e `post_max_size` conforme o tamanho dos seus arquivos `.apk` (ex.: `150M` ou superior).

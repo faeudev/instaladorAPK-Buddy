@@ -9,8 +9,13 @@
 // ----------------------------------------------------
 session_start();
 
-// Defina a sua senha de acesso ao painel aqui (ou via variável de ambiente PAINEL_SENHA):
-define('PAINEL_SENHA', getenv('PAINEL_SENHA') ?: 'admin123');
+// A senha de acesso deve ser definida na variável de ambiente PAINEL_SENHA no servidor:
+$senhaPainel = getenv('PAINEL_SENHA');
+if (!$senhaPainel) {
+    http_response_code(500);
+    exit('Defina a variável PAINEL_SENHA no servidor.');
+}
+define('PAINEL_SENHA', $senhaPainel);
 define('PAINEL_DIRETORIO', __DIR__);
 
 // Função auxiliar para responder em JSON
