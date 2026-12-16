@@ -1,97 +1,99 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Buddy APK Transfer (`instaladorAPK-Buddy`)
 
-# Getting Started
+Solução **React Native (Android / Kotlin)** + **PHP** para distribuição privada, download e instalação direta de arquivos `.apk` em robôs **Buddy** e dispositivos Android de campo — funcionando como uma loja interna organizada por eventos, sem depender da Google Play Store.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+## Arquitetura Geral
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+O projeto combina um aplicativo mobile em **React Native + módulo nativo Kotlin** com um servidor leve em **PHP**:
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+1. **Aplicativo Mobile (`App.tsx` — React Native 0.85 + TypeScript)**
+   - Interface otimizada para tela horizontal de robô/tablet (barra lateral fixa + grade de eventos em 3 colunas), ícones vetoriais (`react-native-svg`) e tipografia customizada (`Outfit` e `DM Sans`).
+   - Sincronização com a API REST JSON (`index.php`), exibindo pastas de eventos, quantidade de pacotes, tamanho em MB e data/hora no fuso de Brasília (`America/Sao_Paulo`).
+   - Download com progresso em tempo real e cancelamento via `@dr.pogodin/react-native-fs`, limpando automaticamente arquivos incompletos em caso de erro ou interrupção.
+   - Monitoramento do aplicativo de captura (`com.bynexti.camerashot`) com atualização automática ao retornar do instalador (`AppState`), atalho para abrir o app e atalho para desinstalação.
+   - Controle de armazenamento local com total de arquivos/MB baixados e limpeza rápida da pasta de downloads sem afetar aplicativos já instalados.
+2. **Módulo Nativo Android (`android/app/src/main/java/com/buddyapktransfer/`)**
+   - `ApkInstallerModule.kt`, `ApkInstallerPackage.kt` e `ApkFileProvider.kt` (exposto como `NativeModules.ApkInstaller`):
+     - `canRequestPackageInstalls()` e `openUnknownSourcesSettings()`: verifica e solicita a permissão de instalação de fontes desconhecidas (Android 8+).
+     - `getApkInfo(path)`: lê o `packageName` diretamente do arquivo `.apk` via `PackageManager.getPackageArchiveInfo`, informando se já está instalado e se possui `LaunchIntent`.
+     - `installApk(path)`: gera uma `content://` URI segura via `FileProvider` (`${applicationId}.apkprovider`, configurado em `res/xml/apk_file_paths.xml`) e dispara o instalador de pacotes do sistema com `FLAG_GRANT_READ_URI_PERMISSION`.
+     - `openApp(packageName)`: inicia diretamente qualquer aplicativo instalado pelo pacote.
+3. **Backend & Painel Administrativo Web (`index.php` e `painel.php`)**
+   - **`index.php`**: API JSON que varre os diretórios de eventos, ordena os `.apk` do mais recente para o mais antigo e retorna nome, URL codificada, data e tamanho em MB.
+   - **`painel.php`**: painel administrativo web com autenticação por sessão e endpoints AJAX para:
+     - Criar, renomear e excluir pastas de eventos;
+     - Fazer upload de `.apk` (com suporte a *drag-and-drop*), renomear e excluir arquivos;
+     - Proteção contra *directory traversal*, links simbólicos e validação estrita de nomes/extensões.
 
-```sh
-# Using npm
+---
+
+## Estrutura do Projeto
+
+```text
+.
+├── App.tsx                                                    # Interface principal, sincronização, downloads e estado local
+├── index.js                                                   # Ponto de entrada do React Native
+├── react-native-intent-launcher.d.ts                          # Tipagens TypeScript para react-native-intent-launcher
+├── android/
+│   └── app/src/main/
+│       ├── AndroidManifest.xml                                # Permissões (instalação, pacotes) e declaração do ApkFileProvider
+│       ├── assets/fonts/                                      # Fontes Outfit e DM Sans
+│       ├── res/xml/apk_file_paths.xml                         # Caminhos autorizados para o FileProvider
+│       └── java/com/buddyapktransfer/
+│           ├── MainApplication.kt                             # Registro do ApkInstallerPackage
+│           ├── ApkInstallerPackage.kt                         # Package React Native do módulo nativo
+│           ├── ApkInstallerModule.kt                          # Ponte nativa para instalação, leitura de APK e abertura de apps
+│           └── ApkFileProvider.kt                             # FileProvider dedicado para entrega segura de APKs
+├── index.php                                                  # API JSON de listagem de eventos e APKs
+├── painel.php                                                 # Painel web administrativo (upload e gestão de eventos/APKs)
+├── package.json                                               # Dependências e scripts npm
+└── __tests__/                                                 # Testes Jest
+```
+
+---
+
+## Stack & Dependências Principais
+
+- **Mobile:** React Native `0.85.3`, React `19.2.3`, TypeScript `5.8`, Node `>= 22.11`
+- **Nativo Android:** Kotlin, `androidx.core.content.FileProvider`, `PackageManager`
+- **Bibliotecas JS:** `@dr.pogodin/react-native-fs`, `react-native-svg`, `react-native-safe-area-context`, `react-native-intent-launcher`, `react-native-file-viewer`, `react-native-permissions`
+- **Backend Web:** PHP 7.4+ / 8.x (AJAX + sessão)
+
+---
+
+## Como Executar
+
+### 1. Instalar dependências
+```bash
+npm install
+```
+
+### 2. Iniciar o Metro e rodar no Android
+```bash
 npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
+# Em outro terminal:
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+### 3. Gerar APK de release (Android)
+```bash
+cd android
+./gradlew assembleRelease
 ```
 
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
+### 4. Lint e testes
+```bash
+npm run lint
+npm test
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+---
 
-```sh
-# Using npm
-npm run ios
+## Configuração do Servidor PHP
 
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+1. Publique `index.php` e `painel.php` na pasta raiz de distribuição do seu servidor PHP (com permissão de escrita para criar subpastas de eventos e receber uploads).
+2. Configure a senha de acesso ao painel por meio da variável de ambiente `PAINEL_SENHA` (o fallback padrão em `painel.php` é `admin123` apenas para ambiente local).
+3. Ajuste a URL do endpoint de listagem em `App.tsx` (`buscarEventos`) caso hospede em outro domínio.
+4. No servidor PHP, ajuste `upload_max_filesize` e `post_max_size` conforme o tamanho dos seus arquivos `.apk` (ex.: `150M` ou superior).
